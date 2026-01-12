@@ -36,5 +36,7 @@ ENV/
 Thumbs.db
 
 # Project specific
-*.zip
 *.log
+
+# Keep talend zip files
+!talend/*.zip
