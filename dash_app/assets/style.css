@@ -1,0 +1,375 @@
+/* assets/style.css */
+:root {
+    /* Colors */
+    --primary-color: #2c3e50;    /* Dark Slate */
+    --accent-color: #3498db;     /* Blue */
+    --accent-hover: #2980b9;
+    --bg-body: #f4f7f6;          /* Light Grey/Blue */
+    --bg-card: #ffffff;
+    --text-main: #2c3e50;
+    --text-muted: #95a5a6;
+    --border-color: #e2e8f0;
+    
+    /* Dimensions */
+    --sidebar-width: 260px;
+    --header-height: 80px;
+    
+    /* Effects */
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --radius: 12px;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; /* Modern font stack */
+    background-color: var(--bg-body);
+    color: var(--text-main);
+    overflow-x: hidden;
+}
+
+/* ===========================
+   Layout Structure
+   =========================== */
+.app-container {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+/* --- Sidebar --- */
+.sidebar {
+    width: var(--sidebar-width);
+    background: var(--primary-color);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 1000;
+    box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease;
+}
+
+.sidebar-header {
+    height: var(--header-height);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.logo-icon {
+    font-size: 1.8rem;
+    margin-right: 12px;
+}
+
+.logo-text {
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: white;
+    margin: 0;
+}
+
+.sidebar-nav {
+    padding: 24px 16px;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    color: rgba(255,255,255,0.7);
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.nav-link:hover {
+    background-color: rgba(255,255,255,0.1);
+    color: white;
+    transform: translateX(4px);
+}
+
+.nav-link.active {
+    background-color: var(--accent-color);
+    color: white;
+    box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+}
+
+/* --- Main Content Wrapper --- */
+.content-wrapper {
+    flex-grow: 1;
+    margin-left: var(--sidebar-width);
+    display: flex;
+    flex-direction: column;
+    width: calc(100% - var(--sidebar-width));
+}
+
+/* --- Top Filter Bar --- */
+.top-bar {
+    background: var(--bg-card);
+    padding: 15px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow-sm);
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    z-index: 900;
+}
+
+.filters-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    width: 100%;
+    align-items: flex-end;
+}
+
+.filter-item {
+    flex: 1;
+    min-width: 180px; /* Prevent squishing */
+}
+
+.filter-label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* ===========================
+   Components Styling
+   =========================== */
+
+/* Dash Dropdown Overrides for Modern Look */
+.Select-control {
+    border: 1px solid var(--border-color) !important;
+    border-radius: 8px !important;
+    height: 40px !important;
+    background-color: #fafafa !important;
+    box-shadow: none !important;
+}
+
+.Select-control:hover {
+    border-color: var(--accent-color) !important;
+}
+
+.Select-placeholder, .Select--single > .Select-control .Select-value {
+    line-height: 40px !important;
+    padding-left: 12px !important;
+}
+
+/* Date Picker Overrides */
+.DateInput_input {
+    font-size: 0.9rem !important;
+    padding: 8px 12px !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--border-color) !important;
+    height: 40px !important;
+}
+
+/* Page Content Area */
+.page-content {
+    padding: 30px;
+    max-width: 1600px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+/* Section Titles */
+.section-title {
+    font-size: 1.4rem;
+    color: var(--text-main);
+    margin-bottom: 24px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+}
+
+/* KPI Grid */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 24px;
+    margin-bottom: 32px;
+}
+
+.kpi-card {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border-color);
+    border-top-width: 4px; /* Color set inline by component */
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.kpi-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+}
+
+.kpi-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-direction: row-reverse; /* Icon on right */
+    margin-bottom: 8px;
+}
+
+.kpi-value {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--text-main);
+    margin: 0;
+}
+
+/* KPI Icon Wrapper - for Font Awesome icons */
+.kpi-icon-wrapper {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.kpi-icon-wrapper i {
+    line-height: 1;
+}
+
+.kpi-label {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin: 0;
+}
+
+/* Chart Grid */
+.charts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr); /* Force 2 columns on desktop */
+    gap: 24px;
+    margin-bottom: 32px;
+}
+
+.chart-card {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border-color);
+}
+
+.chart-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin: 0 0 16px 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* Navigation Icons */
+.nav-link i {
+    margin-right: 10px;
+    font-size: 1rem;
+    width: 20px;
+    text-align: center;
+}
+
+/* Section Title Icons */
+.section-title i {
+    color: var(--accent-color);
+}
+
+/* Filter Label Icons */
+.filter-label i {
+    margin-right: 6px;
+    opacity: 0.7;
+}
+
+/* ===========================
+   Responsive Design (Mobile)
+   =========================== */
+@media (max-width: 1024px) {
+    .charts-grid {
+        grid-template-columns: 1fr; /* 1 column on tablet */
+    }
+}
+
+@media (max-width: 768px) {
+    .app-container {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        box-shadow: none;
+    }
+
+    .sidebar-nav {
+        flex-direction: row; /* Horizontal nav on mobile */
+        overflow-x: auto;
+        padding: 10px;
+        gap: 10px;
+    }
+
+    .nav-link {
+        white-space: nowrap;
+        padding: 8px 12px;
+        font-size: 0.9rem;
+    }
+    
+    .nav-link i {
+        margin-right: 6px;
+    }
+    
+    .content-wrapper {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .top-bar {
+        position: relative;
+        padding: 20px;
+    }
+
+    .filters-row {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .filter-item {
+        width: 100%;
+    }
+    
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 480px) {
+    .kpi-grid {
+        grid-template-columns: 1fr;
+    }
+}
