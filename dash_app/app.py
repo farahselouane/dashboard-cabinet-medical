@@ -7,24 +7,25 @@ from dash import Dash, html, dcc, page_container, page_registry
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data_loader import get_filter_options
 
-# Font Awesome CDN
-FA_CSS = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"
+# External stylesheets - Font Awesome & Google Fonts
+FA_CSS = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+GOOGLE_FONTS = "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
 
 app = Dash(
     __name__,
     use_pages=True,
     suppress_callback_exceptions=True,
-    external_stylesheets=[FA_CSS],
+    external_stylesheets=[FA_CSS, GOOGLE_FONTS],
     meta_tags=[{"name": "viewport", "content": "width=device-width, initial-scale=1"}]
 )
 
-app.title = "Cabinet Médical"
+app.title = "Cabinet Médical - Dashboard"
 filter_opts = get_filter_options()
 
-# Icon mapping for navigation
+# Icon mapping for navigation - Professional medical icons
 NAV_ICONS = {
     "/": "fa-solid fa-chart-line",
-    "/patients": "fa-solid fa-users",
+    "/patients": "fa-solid fa-user-group",
     "/qualite": "fa-solid fa-clipboard-check"
 }
 
@@ -34,7 +35,7 @@ def serve_layout():
         html.Aside([
             # Logo Area
             html.Div([
-                html.I(className="fa-solid fa-hospital logo-icon"),
+                html.I(className="fa-solid fa-stethoscope logo-icon"),
                 html.H1("Cabinet Médical", className="logo-text")
             ], className="sidebar-header"),
             
@@ -55,7 +56,10 @@ def serve_layout():
                 html.Div([
                     # Date Filter
                     html.Div([
-                        html.Label([html.I(className="fa-regular fa-calendar"), " Période"], className="filter-label"),
+                        html.Label([
+                            html.I(className="fa-regular fa-calendar-days"),
+                            " Période"
+                        ], className="filter-label"),
                         dcc.DatePickerRange(
                             id="filter-date-range",
                             start_date=filter_opts["min_date"],
@@ -67,7 +71,10 @@ def serve_layout():
 
                     # Statut Filter
                     html.Div([
-                        html.Label([html.I(className="fa-solid fa-tags"), " Statut"], className="filter-label"),
+                        html.Label([
+                            html.I(className="fa-solid fa-circle-check"),
+                            " Statut"
+                        ], className="filter-label"),
                         dcc.Dropdown(
                             id="filter-statut",
                             options=filter_opts["statut"],
@@ -78,7 +85,10 @@ def serve_layout():
 
                     # Ville Filter
                     html.Div([
-                        html.Label([html.I(className="fa-solid fa-location-dot"), " Ville"], className="filter-label"),
+                        html.Label([
+                            html.I(className="fa-solid fa-location-dot"),
+                            " Ville"
+                        ], className="filter-label"),
                         dcc.Dropdown(
                             id="filter-ville",
                             options=filter_opts["ville"],
@@ -89,7 +99,10 @@ def serve_layout():
 
                     # Paiement Filter
                     html.Div([
-                        html.Label([html.I(className="fa-solid fa-credit-card"), " Paiement"], className="filter-label"),
+                        html.Label([
+                            html.I(className="fa-regular fa-credit-card"),
+                            " Paiement"
+                        ], className="filter-label"),
                         dcc.Dropdown(
                             id="filter-paiement",
                             options=filter_opts["paiement"],

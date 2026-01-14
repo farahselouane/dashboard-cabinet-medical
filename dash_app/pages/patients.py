@@ -4,6 +4,7 @@
 
 from dash import html, dcc, callback, Input, Output, register_page
 import plotly.express as px
+import plotly.graph_objects as go
 import pandas as pd
 
 from data_loader import load_data, filter_data, COLORS
@@ -17,25 +18,25 @@ def layout():
     return html.Div([
         # Page Title
         html.H2([
-            html.I(className="fa-solid fa-users", style={"marginRight": "12px"}),
+            html.I(className="fa-solid fa-user-group", style={"marginRight": "12px"}),
             "Analyses Patients"
         ], className="section-title"),
         
         # KPIs Section
         html.Div([
-            create_kpi_card("kpi-patients-total", "Patients Uniques", "fa-solid fa-users", COLORS["primary"]),
+            create_kpi_card("kpi-patients-total", "Patients Uniques", "fa-solid fa-user-group", COLORS["primary"]),
             create_kpi_card("kpi-patients-new", "Nouveaux Patients", "fa-solid fa-user-plus", COLORS["success"]),
-            create_kpi_card("kpi-patients-avg-age", "Âge Moyen", "fa-solid fa-chart-bar", COLORS["info"]),
-            create_kpi_card("kpi-patients-rdv-avg", "RDV/Patient", "fa-regular fa-calendar", COLORS["teal"])
+            create_kpi_card("kpi-patients-avg-age", "Âge Moyen", "fa-solid fa-chart-simple", COLORS["info"]),
+            create_kpi_card("kpi-patients-rdv-avg", "RDV par Patient", "fa-regular fa-calendar-check", COLORS["secondary"])
         ], className="kpi-grid"),
         
-        # Charts Row 1
+        # Charts Row 1 - Distribution
         html.Div([
             create_chart_card("chart-patients-ville"),
             create_chart_card("chart-patients-sexe")
         ], className="charts-grid"),
         
-        # Charts Row 2
+        # Charts Row 2 - Demographics & Trends
         html.Div([
             create_chart_card("chart-patients-age"),
             create_chart_card("chart-patients-trend")
@@ -116,17 +117,29 @@ def update_ville_chart(start_date, end_date, statut, ville, paiement):
     # Unique patients per city
     ville_dist = filtered.groupby("ville")["patient_id"].nunique().reset_index()
     ville_dist.columns = ["ville", "patients"]
-    ville_dist = ville_dist.sort_values("patients", ascending=False).head(10)
+    ville_dist = ville_dist.sort_values("patients", ascending=False).head(8)
     
-    fig = px.bar(
-        ville_dist, x="ville", y="patients",
-        title="Répartition des patients par ville",
-        labels={"ville": "Ville", "patients": "Patients uniques"},
-        color="patients",
-        color_continuous_scale=["#bdc3c7", COLORS["primary"]]
+    # Create gradient colors
+    max_val = ville_dist["patients"].max()
+    colors = [f"rgba(30, 136, 229, {0.4 + 0.6 * (v / max_val)})" for v in ville_dist["patients"]]
+    
+    fig = go.Figure(data=[go.Bar(
+        x=ville_dist["ville"],
+        y=ville_dist["patients"],
+        marker_color=colors,
+        marker_line_width=0,
+        text=ville_dist["patients"],
+        textposition="outside",
+        textfont=dict(size=11, color="#5A6A7E"),
+        hovertemplate="<b>%{x}</b><br>%{y} patients<extra></extra>"
+    )])
+    
+    fig.update_layout(
+        xaxis_title="",
+        yaxis_title="Patients uniques"
     )
-    fig.update_layout(showlegend=False, coloraxis_showscale=False)
-    return style_figure(fig)
+    
+    return style_figure(fig, title="Répartition par ville")
 
 @callback(
     Output("chart-patients-sexe", "figure"),
@@ -153,17 +166,50 @@ def update_sexe_chart(start_date, end_date, statut, ville, paiement):
     sex_labels = {"M": "Homme", "F": "Femme"}
     sexe_dist["label"] = sexe_dist["sexe"].map(sex_labels).fillna(sexe_dist["sexe"])
     
-    fig = px.pie(
-        sexe_dist, values="count", names="label",
-        title="Répartition par sexe",
-        color_discrete_sequence=[COLORS["primary"], COLORS["danger"], COLORS["gray"]]
+    # Professional color scheme for gender
+    gender_colors = {"Homme": COLORS["primary"], "Femme": "#E91E63", "Autre": COLORS["gray"]}
+    colors = [gender_colors.get(l, COLORS["gray"]) for l in sexe_dist["label"]]
+    
+    fig = go.Figure(data=[go.Pie(
+        labels=sexe_dist["label"],
+        values=sexe_dist["count"],
+        hole=0.55,
+        marker_colors=colors,
+        textposition="inside",
+        textinfo="percent",
+        textfont=dict(size=13, color="white", family="Inter, sans-serif"),
+        hovertemplate="<b>%{label}</b><br>%{value} patients<br>%{percent}<extra></extra>",
+        sort=False
+    )])
+    
+    # Center annotation
+    total = sexe_dist["count"].sum()
+    fig.add_annotation(
+        text=f"<b>{total}</b><br><span style='font-size:11px;color:#5A6A7E'>Patients</span>",
+        x=0.5, y=0.5,
+        font=dict(size=18, color="#1A2332", family="Inter, sans-serif"),
+        showarrow=False
     )
-    fig.update_traces(textposition="inside", textinfo="percent+label")
+    
     fig.update_layout(
+        title=dict(
+            text="Répartition par sexe",
+            font=dict(size=14, color="#1A2332", family="Inter, sans-serif"),
+            x=0.01, xanchor="left"
+        ),
         plot_bgcolor="white",
         paper_bgcolor="white",
-        height=320,
-        margin=dict(l=20, r=20, t=50, b=20)
+        height=340,
+        margin=dict(l=20, r=20, t=50, b=30),
+        showlegend=True,
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=-0.1,
+            xanchor="center",
+            x=0.5,
+            font=dict(size=11, color="#5A6A7E")
+        )
     )
     return fig
 
@@ -194,15 +240,27 @@ def update_age_chart(start_date, end_date, statut, ville, paiement):
     age_dist["order"] = age_dist["age_group"].apply(lambda x: age_order.index(x) if x in age_order else 99)
     age_dist = age_dist.sort_values("order")
     
-    fig = px.bar(
-        age_dist, x="age_group", y="count",
-        title="Répartition par tranche d'âge",
-        labels={"age_group": "Tranche d'âge", "count": "Patients"},
-        color="count",
-        color_continuous_scale=["#bdc3c7", COLORS["info"]]
+    # Gradient purple colors
+    colors = ["#E8EAF6", "#C5CAE9", "#9FA8DA", "#7986CB", "#5C6BC0"]
+    bar_colors = [colors[min(i, len(colors)-1)] for i in range(len(age_dist))]
+    
+    fig = go.Figure(data=[go.Bar(
+        x=age_dist["age_group"],
+        y=age_dist["count"],
+        marker_color=bar_colors,
+        marker_line_width=0,
+        text=age_dist["count"],
+        textposition="outside",
+        textfont=dict(size=11, color="#5A6A7E"),
+        hovertemplate="<b>%{x}</b><br>%{y} patients<extra></extra>"
+    )])
+    
+    fig.update_layout(
+        xaxis_title="Tranche d'âge",
+        yaxis_title="Nombre de patients"
     )
-    fig.update_layout(showlegend=False, coloraxis_showscale=False)
-    return style_figure(fig)
+    
+    return style_figure(fig, title="Répartition par tranche d'âge")
 
 @callback(
     Output("chart-patients-trend", "figure"),
@@ -234,11 +292,25 @@ def update_trend_chart(start_date, end_date, statut, ville, paiement):
     
     trend = first_rdv.groupby("month").size().reset_index(name="new_patients")
     
-    fig = px.line(
-        trend, x="month", y="new_patients",
-        title=" Évolution des nouveaux patients par mois",
-        labels={"month": "Mois", "new_patients": "Nouveaux patients"},
-        markers=True
+    fig = go.Figure()
+    
+    # Area fill
+    fig.add_trace(go.Scatter(
+        x=trend["month"],
+        y=trend["new_patients"],
+        fill="tozeroy",
+        fillcolor="rgba(67, 160, 71, 0.1)",
+        line=dict(color=COLORS["success"], width=2.5),
+        mode="lines+markers",
+        marker=dict(size=7, color=COLORS["success"]),
+        hovertemplate="<b>%{x}</b><br>%{y} nouveaux patients<extra></extra>",
+        name="Nouveaux patients"
+    ))
+    
+    fig.update_layout(
+        xaxis_title="",
+        yaxis_title="Nouveaux patients",
+        showlegend=False
     )
-    fig.update_traces(line_color=COLORS["success"], line_width=2, marker_size=8)
-    return style_figure(fig)
+    
+    return style_figure(fig, title="Évolution des nouveaux patients")

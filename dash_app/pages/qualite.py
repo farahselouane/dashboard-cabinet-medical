@@ -24,19 +24,19 @@ def layout():
 
         # KPIs Section
         html.Div([
-            create_kpi_card("kpi-taux-realise", "Taux Réalisation", "fa-solid fa-check-circle", COLORS["success"]),
-            create_kpi_card("kpi-taux-annulation", "Taux Annulation", "fa-solid fa-times-circle", COLORS["danger"]),
-            create_kpi_card("kpi-taux-noshow", "Taux No-Show", "fa-solid fa-exclamation-triangle", COLORS["warning"]),
-            create_kpi_card("kpi-duree-moyenne", "Durée Moyenne", "fa-solid fa-clock", COLORS["info"])
+            create_kpi_card("kpi-taux-realise", "Taux Réalisation", "fa-solid fa-circle-check", COLORS["success"]),
+            create_kpi_card("kpi-taux-annulation", "Taux Annulation", "fa-solid fa-circle-xmark", COLORS["danger"]),
+            create_kpi_card("kpi-taux-noshow", "Taux No-Show", "fa-solid fa-triangle-exclamation", COLORS["warning"]),
+            create_kpi_card("kpi-duree-moyenne", "Durée Moyenne", "fa-regular fa-clock", COLORS["info"])
         ], className="kpi-grid"),
         
-        # Charts Row 1
+        # Charts Row 1 - Performance
         html.Div([
             create_chart_card("chart-rdv-weekday"),
             create_chart_card("chart-status-trend")
         ], className="charts-grid"),
         
-        # Charts Row 2
+        # Charts Row 2 - Insights
         html.Div([
             create_chart_card("chart-annulation-motifs"),
             create_chart_card("chart-canal-performance")
@@ -112,15 +112,27 @@ def update_weekday_chart(start_date, end_date, statut, ville, paiement):
     weekday_dist = weekday_dist.sort_values("order")
     weekday_dist["jour"] = weekday_dist["weekday"].map(WEEKDAY_FR)
     
-    fig = px.bar(
-        weekday_dist, x="jour", y="count",
-        title="📅 RDV par jour de la semaine",
-        labels={"jour": "Jour", "count": "Nombre de RDV"},
-        color="count",
-        color_continuous_scale=["#bdc3c7", COLORS["primary"]]
+    # Gradient colors based on count
+    max_val = weekday_dist["count"].max()
+    colors = [f"rgba(30, 136, 229, {0.4 + 0.6 * (v / max_val)})" for v in weekday_dist["count"]]
+    
+    fig = go.Figure(data=[go.Bar(
+        x=weekday_dist["jour"],
+        y=weekday_dist["count"],
+        marker_color=colors,
+        marker_line_width=0,
+        text=weekday_dist["count"],
+        textposition="outside",
+        textfont=dict(size=11, color="#5A6A7E"),
+        hovertemplate="<b>%{x}</b><br>%{y} rendez-vous<extra></extra>"
+    )])
+    
+    fig.update_layout(
+        xaxis_title="",
+        yaxis_title="Nombre de RDV"
     )
-    fig.update_layout(showlegend=False, coloraxis_showscale=False)
-    return style_figure(fig)
+    
+    return style_figure(fig, title="Rendez-vous par jour de la semaine")
 
 @callback(
     Output("chart-status-trend", "figure"),
@@ -144,15 +156,27 @@ def update_status_trend(start_date, end_date, statut, ville, paiement):
     # Group by month and status
     trend = filtered.groupby(["month_year", "statut"]).size().reset_index(name="count")
     
-    fig = px.line(
-        trend, x="month_year", y="count", color="statut",
-        title="📈 Évolution des statuts par mois",
-        labels={"month_year": "Mois", "count": "Nombre", "statut": "Statut"},
-        color_discrete_map=STATUT_COLORS,
-        markers=True
+    fig = go.Figure()
+    
+    for statut in ["Réalisé", "Annulé", "NoShow"]:
+        statut_data = trend[trend["statut"] == statut]
+        if not statut_data.empty:
+            fig.add_trace(go.Scatter(
+                x=statut_data["month_year"],
+                y=statut_data["count"],
+                name=statut,
+                mode="lines+markers",
+                line=dict(color=STATUT_COLORS.get(statut, COLORS["gray"]), width=2.5),
+                marker=dict(size=7),
+                hovertemplate=f"<b>{statut}</b><br>" + "%{x}<br>%{y} rendez-vous<extra></extra>"
+            ))
+    
+    fig.update_layout(
+        xaxis_title="",
+        yaxis_title="Nombre de RDV"
     )
-    fig.update_traces(line_width=2, marker_size=6)
-    return style_figure(fig)
+    
+    return style_figure(fig, title="Évolution des statuts par mois")
 
 @callback(
     Output("chart-annulation-motifs", "figure"),
@@ -175,18 +199,31 @@ def update_annulation_motifs(start_date, end_date, statut, ville, paiement):
         return empty_figure("Aucune annulation/no-show")
     
     motif_dist = non_realise.groupby(["motif", "statut"]).size().reset_index(name="count")
-    motif_totals = motif_dist.groupby("motif")["count"].sum().nlargest(8).index
+    motif_totals = motif_dist.groupby("motif")["count"].sum().nlargest(6).index
     motif_dist = motif_dist[motif_dist["motif"].isin(motif_totals)]
     
-    fig = px.bar(
-        motif_dist, x="motif", y="count", color="statut",
-        title="🩺 Annulations/No-shows par motif de RDV",
-        labels={"motif": "Motif", "count": "Nombre", "statut": "Statut"},
-        color_discrete_map=STATUT_COLORS,
-        barmode="stack"
+    fig = go.Figure()
+    
+    for statut in ["Annulé", "NoShow"]:
+        statut_data = motif_dist[motif_dist["statut"] == statut]
+        if not statut_data.empty:
+            fig.add_trace(go.Bar(
+                x=statut_data["motif"],
+                y=statut_data["count"],
+                name=statut,
+                marker_color=STATUT_COLORS.get(statut, COLORS["gray"]),
+                marker_line_width=0,
+                hovertemplate=f"<b>{statut}</b><br>" + "%{x}<br>%{y} rendez-vous<extra></extra>"
+            ))
+    
+    fig.update_layout(
+        barmode="stack",
+        xaxis_title="",
+        yaxis_title="Nombre",
+        xaxis_tickangle=-30
     )
-    fig.update_layout(xaxis_tickangle=-45)
-    return style_figure(fig, height=350)
+    
+    return style_figure(fig, height=360, title="Annulations par motif de RDV")
 
 @callback(
     Output("chart-canal-performance", "figure"),
@@ -215,17 +252,26 @@ def update_canal_performance(start_date, end_date, statut, ville, paiement):
     canal_stats["taux_realisation"] = (canal_stats["realise"] / canal_stats["total"] * 100).round(1)
     canal_stats = canal_stats.sort_values("taux_realisation", ascending=True)
     
-    fig = px.bar(
-        canal_stats, x="taux_realisation", y="canal",
+    # Gradient colors based on performance
+    colors = [f"rgba(38, 166, 154, {0.4 + 0.6 * (v / 100)})" for v in canal_stats["taux_realisation"]]
+    
+    fig = go.Figure(data=[go.Bar(
+        x=canal_stats["taux_realisation"],
+        y=canal_stats["canal"],
         orientation="h",
-        title="📱 Taux de réalisation par canal de prise de RDV",
-        labels={"taux_realisation": "Taux de réalisation (%)", "canal": "Canal"},
-        text="taux_realisation"
+        marker_color=colors,
+        marker_line_width=0,
+        text=canal_stats["taux_realisation"].apply(lambda x: f"{x:.1f}%"),
+        textposition="outside",
+        textfont=dict(size=11, color="#5A6A7E"),
+        hovertemplate="<b>%{y}</b><br>Taux: %{x:.1f}%<extra></extra>"
+    )])
+    
+    fig.update_layout(
+        xaxis_title="Taux de réalisation (%)",
+        yaxis_title="",
+        xaxis_range=[0, 105],
+        margin=dict(l=10, r=50, t=50, b=40)
     )
-    fig.update_traces(
-        marker_color=COLORS["teal"],
-        texttemplate="%{text:.1f}%",
-        textposition="outside"
-    )
-    fig.update_layout(xaxis_range=[0, 105])
-    return style_figure(fig)
+    
+    return style_figure(fig, title="Performance par canal de réservation")

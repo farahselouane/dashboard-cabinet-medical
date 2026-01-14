@@ -25,19 +25,20 @@ def layout():
         # KPIs Section
         html.Div([
             create_kpi_card("kpi-total", "Total RDV", "fa-regular fa-calendar", COLORS["primary"]),
-            create_kpi_card("kpi-realise", "RDV Réalisés", "fa-solid fa-check-circle", COLORS["success"]),
-            create_kpi_card("kpi-annule", "Annulations", "fa-solid fa-times-circle", COLORS["danger"]),
-            create_kpi_card("kpi-noshow", "No-Show", "fa-solid fa-exclamation-triangle", COLORS["warning"]),
-            create_kpi_card("kpi-patients", "Patients Uniques", "fa-solid fa-users", COLORS["info"]),
-            create_kpi_card("kpi-revenue", "Chiffre d'Affaires", "fa-solid fa-coins", COLORS["teal"])
+            create_kpi_card("kpi-realise", "RDV Réalisés", "fa-solid fa-circle-check", COLORS["success"]),
+            create_kpi_card("kpi-annule", "Annulations", "fa-solid fa-circle-xmark", COLORS["danger"]),
+            create_kpi_card("kpi-noshow", "No-Show", "fa-solid fa-triangle-exclamation", COLORS["warning"]),
+            create_kpi_card("kpi-patients", "Patients Uniques", "fa-solid fa-user-group", COLORS["info"]),
+            create_kpi_card("kpi-revenue", "Chiffre d'Affaires", "fa-solid fa-coins", COLORS["secondary"])
         ], className="kpi-grid"),
         
-        # Charts
+        # Charts Row 1 - Activity
         html.Div([
             create_chart_card("chart-rdv-jour"),
             create_chart_card("chart-statut-pie")
         ], className="charts-grid"),
         
+        # Charts Row 2 - Revenue & Insights
         html.Div([
             create_chart_card("chart-revenue-mois"),
             create_chart_card("chart-top-motifs")
@@ -127,20 +128,22 @@ def update_rdv_chart(start_date, end_date, statut, ville, paiement):
         y=rdv_week["count"],
         name="RDV par semaine",
         marker_color=COLORS["primary"],
-        opacity=0.7
+        marker_line_width=0,
+        opacity=0.85,
+        hovertemplate="<b>Semaine du %{x|%d/%m/%Y}</b><br>%{y} rendez-vous<extra></extra>"
     ))
     
     # 7-day moving average line
     fig.add_trace(go.Scatter(
         x=rdv_jour["date"],
         y=rdv_jour["ma_7"],
-        name="Moyenne mobile (7j)",
+        name="Moyenne mobile 7 jours",
         mode="lines",
         line=dict(color=COLORS["danger"], width=2.5, shape="spline"),
-        hovertemplate="<b>%{x|%d/%m}</b><br>Moy. 7j: %{y:.1f}<extra></extra>"
+        hovertemplate="<b>%{x|%d/%m/%Y}</b><br>Moyenne: %{y:.1f}<extra></extra>"
     ))
     
-    return style_figure(fig, title="Évolution des RDV")
+    return style_figure(fig, title="Évolution des rendez-vous")
 
 @callback(
     Output("chart-statut-pie", "figure"),
@@ -164,23 +167,47 @@ def update_statut_chart(start_date, end_date, statut, ville, paiement):
     statut_dist.columns = ["statut", "count"]
     colors = [STATUT_COLORS.get(s, COLORS["gray"]) for s in statut_dist["statut"]]
     
-    fig = px.pie(
-        statut_dist, values="count", names="statut",
-        color_discrete_sequence=colors
+    fig = go.Figure(data=[go.Pie(
+        labels=statut_dist["statut"],
+        values=statut_dist["count"],
+        hole=0.55,
+        marker_colors=colors,
+        textposition="inside",
+        textinfo="percent",
+        textfont=dict(size=13, color="white", family="Inter, sans-serif"),
+        hovertemplate="<b>%{label}</b><br>%{value} rendez-vous<br>%{percent}<extra></extra>",
+        sort=False
+    )])
+    
+    # Add center annotation
+    total_count = statut_dist["count"].sum()
+    fig.add_annotation(
+        text=f"<b>{total_count}</b><br><span style='font-size:11px;color:#5A6A7E'>Total</span>",
+        x=0.5, y=0.5,
+        font=dict(size=20, color="#1A2332", family="Inter, sans-serif"),
+        showarrow=False
     )
-    fig.update_traces(
-        textposition="inside", 
-        textinfo="percent+label",
-        hovertemplate="<b>%{label}</b><br>%{value} RDV<br>%{percent}<extra></extra>"
-    )
+    
     fig.update_layout(
-        title=dict(text="Répartition par statut", font=dict(size=14, color="#2c3e50"), x=0.02),
+        title=dict(
+            text="Répartition par statut",
+            font=dict(size=14, color="#1A2332", family="Inter, sans-serif"),
+            x=0.01, xanchor="left"
+        ),
         plot_bgcolor="white",
         paper_bgcolor="white",
-        height=320,
+        height=340,
         margin=dict(l=25, r=25, t=50, b=25),
-        font=dict(family="Inter, Segoe UI, sans-serif"),
-        showlegend=False
+        font=dict(family="Inter, sans-serif"),
+        showlegend=True,
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=-0.15,
+            xanchor="center",
+            x=0.5,
+            font=dict(size=11, color="#5A6A7E")
+        )
     )
     return fig
 
@@ -207,15 +234,24 @@ def update_revenue_chart(start_date, end_date, statut, ville, paiement):
     revenue_mois = realise_df.groupby("month_year")["montant"].sum().reset_index()
     revenue_mois.columns = ["month", "revenue"]
     
-    fig = px.bar(
-        revenue_mois, x="month", y="revenue",
-        labels={"month": "Mois", "revenue": "Montant (DH)"}
+    fig = go.Figure(data=[go.Bar(
+        x=revenue_mois["month"],
+        y=revenue_mois["revenue"],
+        marker_color=COLORS["secondary"],
+        marker_line_width=0,
+        hovertemplate="<b>%{x}</b><br>%{y:,.0f} DH<extra></extra>",
+        text=revenue_mois["revenue"].apply(lambda x: f"{x/1000:.0f}k" if x >= 1000 else f"{x:.0f}"),
+        textposition="outside",
+        textfont=dict(size=10, color="#5A6A7E")
+    )])
+    
+    fig.update_layout(
+        xaxis_title="",
+        yaxis_title="Montant (DH)",
+        yaxis_tickformat=",.0f"
     )
-    fig.update_traces(
-        marker_color=COLORS["teal"],
-        hovertemplate="<b>%{x}</b><br>%{y:,.0f} DH<extra></extra>"
-    )
-    return style_figure(fig, title="Chiffre d'affaires par mois")
+    
+    return style_figure(fig, title="Chiffre d'affaires mensuel")
 
 @callback(
     Output("chart-top-motifs", "figure"),
@@ -235,20 +271,31 @@ def update_motifs_chart(start_date, end_date, statut, ville, paiement):
     if filtered.empty or "motif" not in filtered.columns:
         return empty_figure("Aucun motif disponible")
     
-    top_motifs = filtered["motif"].value_counts().head(10).reset_index()
+    top_motifs = filtered["motif"].value_counts().head(8).reset_index()
     top_motifs.columns = ["motif", "count"]
     top_motifs = top_motifs.sort_values("count", ascending=True)
     
-    fig = px.bar(
-        top_motifs, x="count", y="motif",
+    # Create gradient colors based on value
+    max_val = top_motifs["count"].max()
+    colors = [f"rgba(30, 136, 229, {0.4 + 0.6 * (v / max_val)})" for v in top_motifs["count"]]
+    
+    fig = go.Figure(data=[go.Bar(
+        x=top_motifs["count"],
+        y=top_motifs["motif"],
         orientation="h",
-        labels={"count": "Nombre", "motif": "Motif"}
-    )
-    fig.update_traces(
-        marker_color=COLORS["info"],
+        marker_color=colors,
+        marker_line_width=0,
+        text=top_motifs["count"],
+        textposition="outside",
+        textfont=dict(size=11, color="#5A6A7E"),
         hovertemplate="<b>%{y}</b><br>%{x} consultations<extra></extra>"
-    )
+    )])
+    
     fig.update_layout(
-        margin=dict(l=140, r=25, t=50, b=40),
+        margin=dict(l=10, r=50, t=50, b=40),
+        xaxis_title="",
+        yaxis_title="",
+        yaxis=dict(tickfont=dict(size=11))
     )
-    return style_figure(fig, title="Top 10 motifs de consultation")
+    
+    return style_figure(fig, title="Principaux motifs de consultation")

@@ -77,16 +77,19 @@ def filter_data(df, start_date, end_date, statut, ville, paiement):
     
     return filtered
 
-# Color palette
+# Color palette - Medical Design System
 COLORS = {
-    "primary": "#3498db",
-    "success": "#27ae60",
-    "danger": "#e74c3c",
-    "warning": "#f39c12",
-    "info": "#9b59b6",
-    "teal": "#1abc9c",
-    "dark": "#2c3e50",
-    "gray": "#95a5a6"
+    "primary": "#1E88E5",      # Medical Blue
+    "primary_dark": "#1565C0",
+    "secondary": "#26A69A",    # Teal
+    "success": "#43A047",      # Green
+    "danger": "#E53935",       # Red
+    "warning": "#FB8C00",      # Amber
+    "info": "#5C6BC0",         # Indigo
+    "teal": "#26A69A",         # Teal (alias)
+    "dark": "#1A2332",
+    "gray": "#8E99A4",
+    "light_gray": "#F5F7FA"
 }
 
 STATUT_COLORS = {
