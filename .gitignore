@@ -46,7 +46,6 @@ talend/job_*/
 # Presentation HTML exports
 presentation/*.html
 presentation/*_files/
-presentation/*.png
 
 # Root level data exports
 /fact_visits.csv
